@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-crm-pwa-v3';
+const CACHE_NAME = 'smart-crm-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -23,6 +23,22 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const isNav = e.request.mode === 'navigate' || e.request.url.endsWith('.html') || e.request.url.endsWith('/smart-crm-web/');
+  if (isNav) {
+    // Network-first for HTML so updates appear immediately whenever online
+    e.respondWith(
+      fetch(e.request, { cache: 'no-cache' })
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(e.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(e.request).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const fetchPromise = fetch(e.request)

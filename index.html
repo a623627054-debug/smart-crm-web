@@ -1248,19 +1248,26 @@
             let migrated = false;
             parsed.customers.forEach(c => {
               const dm = demoCustomerMap[c.id];
-              if (dm) {
-                if (dm.oldNames.includes(c.name)) {
-                  c.name = dm.name;
-                  c.gender = dm.gender;
+              const oldNameToDemo = {
+                '陈明轩': demoCustomerMap.c_1,
+                '林清雅': demoCustomerMap.c_2,
+                '周志远': demoCustomerMap.c_3,
+                '苏婉清': demoCustomerMap.c_4
+              };
+              const targetDemo = dm || oldNameToDemo[c.name];
+              if (targetDemo) {
+                if (targetDemo.oldNames.includes(c.name)) {
+                  c.name = targetDemo.name;
+                  c.gender = targetDemo.gender;
                   migrated = true;
                 }
-                if (dm.oldPhones.includes(c.phone)) {
-                  c.phone = dm.phone;
+                if (targetDemo.oldPhones.includes(c.phone)) {
+                  c.phone = targetDemo.phone;
                   migrated = true;
                 }
               }
               if (!c.gender) {
-                c.gender = dm ? dm.gender : '男';
+                c.gender = targetDemo ? targetDemo.gender : '男';
                 migrated = true;
               }
               (c.policies || []).forEach(p => {
@@ -3074,7 +3081,15 @@
 
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js?v=4').then((reg) => {
+          reg.update().catch(() => {});
+        }).catch(() => {});
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!sessionStorage.getItem('smart_crm_sw_reloaded_v4')) {
+            sessionStorage.setItem('smart_crm_sw_reloaded_v4', '1');
+            window.location.reload();
+          }
+        });
       }
       if (getNativeLocalNotifications()) {
         syncNativePhoneNotifications(true);
