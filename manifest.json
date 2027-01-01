@@ -1,21 +1,21 @@
 {
   "name": "智汇客 · 移动客户与保单管家",
   "short_name": "智汇客CRM",
-  "description": "支持截图识客、保单缴费提醒、客户生日提醒与备忘录的移动客户管理系统",
+  "description": "太平人寿专版 · 支持截图识客、保单缴费提醒、客户生日提醒、多风格话术与自主考核指标",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F4F6FA",
-  "theme_color": "#2563EB",
+  "theme_color": "#1E40AF",
   "icons": [
     {
-      "src": "./icons/icon-192.png",
+      "src": "./icons/icon-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icons/icon-512.png",
+      "src": "./icons/icon-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

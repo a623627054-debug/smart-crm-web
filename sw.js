@@ -1,11 +1,11 @@
-const CACHE_NAME = 'smart-crm-pwa-v4';
+const CACHE_NAME = 'smart-crm-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
-  './icons/apple-touch-icon.png',
-  './icons/icon-192.png',
-  './icons/icon-512.png'
+  './manifest.json?v=5',
+  './icons/apple-touch-icon.png?v=5',
+  './icons/icon-192.png?v=5',
+  './icons/icon-512.png?v=5'
 ];
 
 self.addEventListener('install', (e) => {
@@ -25,7 +25,6 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const isNav = e.request.mode === 'navigate' || e.request.url.endsWith('.html') || e.request.url.endsWith('/smart-crm-web/');
   if (isNav) {
-    // Network-first for HTML so updates appear immediately whenever online
     e.respondWith(
       fetch(e.request, { cache: 'no-cache' })
         .then((res) => {
