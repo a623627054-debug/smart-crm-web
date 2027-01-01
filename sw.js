@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smart-crm-pwa-v2';
+const CACHE_NAME = 'smart-crm-pwa-v3';
 const ASSETS = [
   './',
   './index.html',

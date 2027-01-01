@@ -720,7 +720,7 @@
         <div class="grid grid-cols-3 gap-2.5">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">客户姓名 *</label>
-            <input id="fName" type="text" required placeholder="例如：林清雅" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            <input id="fName" type="text" required placeholder="例如：陈先生 / 周小姐" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">客户性别 *</label>
@@ -742,7 +742,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">手机号码 *</label>
-            <input id="fPhone" type="tel" required placeholder="138xxxx8888" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+            <input id="fPhone" type="tel" required placeholder="例如：18888888888" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/30">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">出生日期（用于生日提醒）</label>
@@ -823,7 +823,7 @@
         <input type="hidden" id="editMemoId">
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">备忘标题 *</label>
-          <input id="mTitle" type="text" required placeholder="例如：给陈总发送高端医疗方案对比" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm">
+          <input id="mTitle" type="text" required placeholder="例如：给陈先生发送保障方案对比" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm">
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -996,9 +996,10 @@
 
     function getCustomerSalutation(name, gender) {
       const clean = String(name || '').trim();
-      if (!clean) return gender === '女' ? '小姐' : '先生';
-      if (/(先生|小姐|女士)$/.test(clean)) return clean;
-      return `${clean}${gender === '女' ? '小姐' : '先生'}`;
+      const suffix = gender === '女' ? '小姐' : '先生';
+      if (!clean) return suffix;
+      const base = clean.replace(/(先生|小姐|女士)$/, '');
+      return `${base || clean}${suffix}`;
     }
 
     function createDefaultKpis() {
@@ -1103,10 +1104,10 @@
         customers: [
           {
             id: 'c_1',
-            name: '陈明轩',
+            name: '陈先生',
             gender: '男',
             level: 'VIP',
-            phone: '13810293847',
+            phone: '18888888888',
             birthday: `1985-${String(bday1.getMonth()+1).padStart(2,'0')}-${String(bday1.getDate()).padStart(2,'0')}`,
             notes: '科技公司合伙人，重视家庭保障与子女教育金，偏好微信文字沟通',
             policies: [
@@ -1114,7 +1115,7 @@
                 id: 'p_1',
                 name: '太平岁悦添富终身寿险',
                 insurer: '太平人寿',
-                policyNo: 'TP2025091882',
+                policyNo: 'TP2025000001',
                 premium: 50000,
                 nextPayDate: formatDateISO(addDays(today, 3)),
                 payFreq: '年缴'
@@ -1123,10 +1124,10 @@
           },
           {
             id: 'c_2',
-            name: '林清雅',
+            name: '周小姐',
             gender: '女',
             level: 'VIP',
-            phone: '13922847510',
+            phone: '18888888886',
             birthday: `1991-${String(bday2.getMonth()+1).padStart(2,'0')}-${String(bday2.getDate()).padStart(2,'0')}`,
             notes: '建筑设计师，已配置重疾与百万医疗，下月考虑给父母加保防癌险',
             policies: [
@@ -1134,7 +1135,7 @@
                 id: 'p_2',
                 name: '太平福禄顺禧重疾险',
                 insurer: '太平人寿',
-                policyNo: 'TP2024110394',
+                policyNo: 'TP2024000002',
                 premium: 16800,
                 nextPayDate: formatDateISO(addDays(today, 11)),
                 payFreq: '年缴'
@@ -1143,10 +1144,10 @@
           },
           {
             id: 'c_3',
-            name: '周志远',
+            name: '林先生',
             gender: '男',
             level: '重点跟进',
-            phone: '13688451920',
+            phone: '18888888885',
             birthday: `1988-${String(bday3.getMonth()+1).padStart(2,'0')}-${String(bday3.getDate()).padStart(2,'0')}`,
             notes: '刚添二宝，计划补充儿童教育年金与全家意外险',
             policies: [
@@ -1154,7 +1155,7 @@
                 id: 'p_3',
                 name: '太平超e保百万医疗险',
                 insurer: '太平人寿',
-                policyNo: 'TP2025032109',
+                policyNo: 'TP2025000003',
                 premium: 3260,
                 nextPayDate: formatDateISO(addDays(today, -2)),
                 payFreq: '年缴'
@@ -1163,10 +1164,10 @@
           },
           {
             id: 'c_4',
-            name: '苏婉清',
+            name: '苏小姐',
             gender: '女',
             level: '普通客户',
-            phone: '15077316482',
+            phone: '18888888882',
             birthday: `1994-${String(bday4.getMonth()+1).padStart(2,'0')}-${String(bday4.getDate()).padStart(2,'0')}`,
             notes: '高校教师，寒暑假时间充裕，可约线下喝茶做年度保单检视',
             policies: [
@@ -1174,7 +1175,7 @@
                 id: 'p_4',
                 name: '太平国玺世享年金险',
                 insurer: '太平人寿',
-                policyNo: 'TP2023071522',
+                policyNo: 'TP2023000004',
                 premium: 8900,
                 nextPayDate: formatDateISO(addDays(today, 26)),
                 payFreq: '年缴'
@@ -1186,7 +1187,7 @@
         memos: [
           {
             id: 'm_1',
-            title: '准备陈明轩 VIP 生日礼盒与保单年度报告',
+            title: '准备陈先生 VIP 生日礼盒与保单年度报告',
             category: '重要备忘',
             customerId: 'c_1',
             remindAt: `${formatDateISO(addDays(today, 1))}T09:30`,
@@ -1196,7 +1197,7 @@
           },
           {
             id: 'm_2',
-            title: '协助周志远办理蓝医保宽限期续费',
+            title: '协助林先生办理超e保宽限期续费',
             category: '跟进记录',
             customerId: 'c_3',
             remindAt: `${formatDateISO(today)}T16:00`,
@@ -1206,7 +1207,7 @@
           },
           {
             id: 'm_3',
-            title: '整理林清雅父母防癌医疗险方案',
+            title: '整理周小姐父母防癌医疗险方案',
             category: '待办事项',
             customerId: 'c_2',
             remindAt: `${formatDateISO(addDays(today, 4))}T10:00`,
@@ -1226,22 +1227,44 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.memos)) {
-            const demoGenderMap = { c_1: '男', c_2: '女', c_3: '男', c_4: '女' };
+            const demoCustomerMap = {
+              c_1: { oldNames: ['陈明轩'], oldPhones: ['13810293847'], name: '陈先生', gender: '男', phone: '18888888888' },
+              c_2: { oldNames: ['林清雅'], oldPhones: ['13922847510'], name: '周小姐', gender: '女', phone: '18888888886' },
+              c_3: { oldNames: ['周志远'], oldPhones: ['13688451920'], name: '林先生', gender: '男', phone: '18888888885' },
+              c_4: { oldNames: ['苏婉清'], oldPhones: ['15077316482'], name: '苏小姐', gender: '女', phone: '18888888882' }
+            };
             const demoPolicyMap = {
-              p_1: { name: '太平岁悦添富终身寿险', policyNo: 'TP2025091882' },
-              p_2: { name: '太平福禄顺禧重疾险', policyNo: 'TP2024110394' },
-              p_3: { name: '太平超e保百万医疗险', policyNo: 'TP2025032109' },
-              p_4: { name: '太平国玺世享年金险', policyNo: 'TP2023071522' }
+              p_1: { name: '太平岁悦添富终身寿险', policyNo: 'TP2025000001' },
+              p_2: { name: '太平福禄顺禧重疾险', policyNo: 'TP2024000002' },
+              p_3: { name: '太平超e保百万医疗险', policyNo: 'TP2025000003' },
+              p_4: { name: '太平国玺世享年金险', policyNo: 'TP2023000004' }
+            };
+            const demoMemoTitleMap = {
+              m_1: { match: '陈明轩', title: '准备陈先生 VIP 生日礼盒与保单年度报告' },
+              m_2: { match: '周志远', title: '协助林先生办理超e保宽限期续费' },
+              m_3: { match: '林清雅', title: '整理周小姐父母防癌医疗险方案' }
             };
             const legacyInsurers = ['友邦人寿', '中国平安', '中国太保', '泰康人寿'];
             let migrated = false;
             parsed.customers.forEach(c => {
+              const dm = demoCustomerMap[c.id];
+              if (dm) {
+                if (dm.oldNames.includes(c.name)) {
+                  c.name = dm.name;
+                  c.gender = dm.gender;
+                  migrated = true;
+                }
+                if (dm.oldPhones.includes(c.phone)) {
+                  c.phone = dm.phone;
+                  migrated = true;
+                }
+              }
               if (!c.gender) {
-                c.gender = demoGenderMap[c.id] || '男';
+                c.gender = dm ? dm.gender : '男';
                 migrated = true;
               }
               (c.policies || []).forEach(p => {
-                if (demoPolicyMap[p.id] && legacyInsurers.includes(p.insurer)) {
+                if (demoPolicyMap[p.id] && (legacyInsurers.includes(p.insurer) || /^TP202[345](091882|110394|032109|071522)$/.test(p.policyNo || ''))) {
                   p.insurer = DEFAULT_INSURER;
                   p.name = demoPolicyMap[p.id].name;
                   p.policyNo = demoPolicyMap[p.id].policyNo;
@@ -1251,6 +1274,13 @@
                   migrated = true;
                 }
               });
+            });
+            parsed.memos.forEach(m => {
+              const mm = demoMemoTitleMap[m.id];
+              if (mm && m.title && m.title.includes(mm.match)) {
+                m.title = mm.title;
+                migrated = true;
+              }
             });
             if (!Array.isArray(parsed.kpis)) {
               parsed.kpis = createDefaultKpis();
@@ -2683,9 +2713,9 @@
       const today = new Date();
       const nextPay = formatDateISO(addDays(today, 14));
       const samples = {
-        policy: `【电子保单详情】\n投保人：顾景深\n性别：男\n联系电话：13966552218\n出生日期：1987-08-22\n保险公司：太平人寿\n产品名称：太平岁悦添富年金保险\n保单号：TP2026077412\n缴费方式：年缴\n每期保费：28000元\n下次缴费日：${nextPay}`,
-        wechat: `微信聊天记录：\n赵思琪：你好，这是我的资料，手机号18621904431，我身份证号310104199304152229，想办一份太平福禄顺禧重疾险，年缴保费11500元，下个月${nextPay}方便扣款。`,
-        card: `电子名片：\n姓名：许文博\n性别：男\n职位：华东区运营总监（VIP）\n手机：13701889923\n生日：1982年11月06日\n备注：关注太平人寿高端医疗险与家族信托配置`
+        policy: `【电子保单详情】\n投保人：顾先生\n性别：男\n联系电话：18888888881\n出生日期：1987-08-22\n保险公司：太平人寿\n产品名称：太平岁悦添富年金保险\n保单号：TP2026000001\n缴费方式：年缴\n每期保费：28000元\n下次缴费日：${nextPay}`,
+        wechat: `微信聊天记录：\n赵小姐：你好，这是我的资料，手机号18888888882，出生日期1993-04-15，想办一份太平福禄顺禧重疾险，年缴保费11500元，下个月${nextPay}方便扣款。`,
+        card: `电子名片：\n姓名：许先生\n性别：男\n职位：华东区运营总监（VIP）\n手机：18888888883\n生日：1982年11月06日\n备注：关注太平人寿高端医疗险与家族信托配置`
       };
       document.getElementById('ocrRawText').value = samples[type] || samples.policy;
       parseOcrTextArea();
