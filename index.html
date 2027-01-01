@@ -380,9 +380,14 @@
                 <p class="text-xs text-slate-500 mt-0.5">支持标记已缴自动顺延下期，及一键写入手机日历弹窗</p>
               </div>
             </div>
-            <button onclick="openCustomerModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shrink-0 transition">
-              + 录入保单
+            <button onclick="openPolicyModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold shrink-0 transition">
+              + 新增保单
             </button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="policySearch" type="text" oninput="renderPolicies()" placeholder="搜索客户姓名、险种名称、保单号或缴费期..." class="w-full h-10 pl-10 pr-4 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500">
           </div>
 
           <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="policyFilterTabs">
@@ -758,12 +763,12 @@
 
         <!-- Linked Policy Section -->
         <div class="rounded-2xl bg-amber-50/60 border border-amber-200/70 p-3.5 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
               <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-600"></i>
-              <span>关联保单信息（选填）</span>
+              <span id="customerPolicySectionTitle">关联保单信息（选填）</span>
             </span>
-            <span class="text-[11px] text-amber-700">填写后自动开启缴费提醒</span>
+            <span id="customerMultiPolicyHint" class="text-[11px] text-amber-700">支持保存后继续加保单</span>
           </div>
           <div class="grid grid-cols-2 gap-2.5">
             <div>
@@ -778,33 +783,178 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">保单号</label>
-              <input id="fPolicyNo" type="text" placeholder="例如：P2026091802" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
+              <input id="fPolicyNo" type="text" placeholder="例如：TP2026000001" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
             </div>
             <div>
               <label class="block text-[11px] font-medium text-slate-600 mb-1">每期保费 (元)</label>
               <input id="fPremium" type="number" min="0" step="100" placeholder="例如：12800" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">下次缴费日期</label>
-              <input id="fNextPayDate" type="date" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
-            </div>
-            <div>
-              <label class="block text-[11px] font-medium text-slate-600 mb-1">缴费周期</label>
-              <select id="fPayFreq" class="w-full h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">缴费期（可点选或自由输入）</label>
+            <div class="flex gap-2">
+              <input id="fPayTerm" type="text" placeholder="如：趸交 / 3年交 / 10年交 / 20年交" oninput="onPayTermInput('f')" class="flex-1 h-9 px-3 rounded-lg bg-white border border-slate-200 text-xs">
+              <select id="fPayFreq" class="w-24 h-9 px-2 rounded-lg bg-white border border-slate-200 text-xs">
                 <option value="年缴">年缴</option>
                 <option value="季缴">季缴</option>
                 <option value="月缴">月缴</option>
                 <option value="趸缴">趸缴</option>
               </select>
             </div>
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              <button type="button" onclick="pickPayTerm('f','趸交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">趸交</button>
+              <button type="button" onclick="pickPayTerm('f','2年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">2年交</button>
+              <button type="button" onclick="pickPayTerm('f','3年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">3年交</button>
+              <button type="button" onclick="pickPayTerm('f','5年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">5年交</button>
+              <button type="button" onclick="pickPayTerm('f','10年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">10年交</button>
+              <button type="button" onclick="pickPayTerm('f','15年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">15年交</button>
+              <button type="button" onclick="pickPayTerm('f','20年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">20年交</button>
+              <button type="button" onclick="pickPayTerm('f','30年交')" class="px-2 py-0.5 rounded-md bg-white border border-amber-200 hover:bg-amber-100 text-[10px] font-semibold text-amber-800">30年交</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">保单生效日</label>
+              <input id="fEffectiveDate" type="date" onchange="syncPolicyDates('f')" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-[11px] font-medium text-slate-600">保单终止日期</label>
+                <label class="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-800 cursor-pointer">
+                  <input id="fExpiryLifetime" type="checkbox" onchange="toggleExpiryLifetime('f')" class="rounded border-amber-300 text-amber-600">
+                  <span>终身</span>
+                </label>
+              </div>
+              <input id="fExpiryDate" type="date" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums disabled:bg-slate-100 disabled:text-slate-400">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">缴费开始日期</label>
+              <input id="fPayStartDate" type="date" onchange="autoCalcPayEnd('f')" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-600 mb-1">缴费终止日期</label>
+              <input id="fPayEndDate" type="date" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-600 mb-1">下次缴费日期（用于续期提醒，趸交可留空）</label>
+            <input id="fNextPayDate" type="date" class="w-full h-9 px-2.5 rounded-lg bg-white border border-slate-200 text-xs tabular-nums">
           </div>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeCustomerModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
           <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">保存客户信息</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2B: ADD / EDIT POLICY (MULTI-POLICY PER CUSTOMER) -->
+  <div id="policyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="modal-sheet bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="policyModalTitle" class="text-sm font-bold text-slate-900">新增保单</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">支持同一客户名下录入多张保单并独立设置续期提醒</p>
+        </div>
+        <button onclick="closePolicyModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="policyForm" onsubmit="savePolicyForm(event)" class="p-5 overflow-y-auto space-y-3.5">
+        <input type="hidden" id="editPolicyId">
+        <input type="hidden" id="editPolicyOrigCustomerId">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">所属客户 *</label>
+          <select id="pCustomerId" required class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">险种 / 产品名称 *</label>
+            <input id="pName" type="text" required placeholder="如：太平岁悦添富终身寿险" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">保险公司</label>
+            <input id="pInsurer" type="text" value="太平人寿" placeholder="默认：太平人寿" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">保单号</label>
+            <input id="pPolicyNo" type="text" placeholder="例如：TP2026000001" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">每期保费 (元)</label>
+            <input id="pPremium" type="number" min="0" step="100" placeholder="例如：12800" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-sm tabular-nums">
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-amber-50/70 border border-amber-200/80 p-3.5 space-y-2.5">
+          <label class="block text-xs font-bold text-amber-900">缴费期与缴费周期（可点击快捷选择或自由输入）</label>
+          <div class="flex gap-2">
+            <input id="pPayTerm" type="text" placeholder="如：趸交、2年交、3年交、5年交、10年交..." oninput="onPayTermInput('p')" class="flex-1 h-9 px-3 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/30">
+            <select id="pPayFreq" class="w-24 h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-xs">
+              <option value="年缴">年缴</option>
+              <option value="季缴">季缴</option>
+              <option value="月缴">月缴</option>
+              <option value="趸缴">趸缴</option>
+            </select>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="pickPayTerm('p','趸交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">趸交</button>
+            <button type="button" onclick="pickPayTerm('p','2年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">2年交</button>
+            <button type="button" onclick="pickPayTerm('p','3年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">3年交</button>
+            <button type="button" onclick="pickPayTerm('p','5年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">5年交</button>
+            <button type="button" onclick="pickPayTerm('p','10年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">10年交</button>
+            <button type="button" onclick="pickPayTerm('p','15年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">15年交</button>
+            <button type="button" onclick="pickPayTerm('p','20年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">20年交</button>
+            <button type="button" onclick="pickPayTerm('p','30年交')" class="px-2.5 py-1 rounded-lg bg-white border border-amber-200 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition">30年交</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">保单生效日</label>
+            <input id="pEffectiveDate" type="date" onchange="syncPolicyDates('p')" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs tabular-nums">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-xs font-semibold text-slate-700">保单终止日期</label>
+              <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 cursor-pointer">
+                <input id="pExpiryLifetime" type="checkbox" onchange="toggleExpiryLifetime('p')" class="rounded border-slate-300 text-amber-600">
+                <span>设为终身</span>
+              </label>
+            </div>
+            <input id="pExpiryDate" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs tabular-nums disabled:bg-slate-100 disabled:text-slate-400">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">缴费开始日期</label>
+            <input id="pPayStartDate" type="date" onchange="autoCalcPayEnd('p')" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs tabular-nums">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">缴费终止日期</label>
+            <input id="pPayEndDate" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs tabular-nums">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">下次缴费日期（用于续期倒计时与日历提醒，趸交可留空）</label>
+          <input id="pNextPayDate" type="date" class="w-full h-10 px-3 rounded-xl border border-slate-200 text-xs tabular-nums">
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closePolicyModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">取消</button>
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">保存保单</button>
         </div>
       </form>
     </div>
@@ -1118,7 +1268,26 @@
                 insurer: '太平人寿',
                 policyNo: 'TP2025000001',
                 premium: 50000,
+                payTerm: '10年交',
+                effectiveDate: '2025-01-04',
+                expiryDate: '终身',
+                payStartDate: '2025-01-04',
+                payEndDate: '2034-01-04',
                 nextPayDate: formatDateISO(addDays(today, 3)),
+                payFreq: '年缴'
+              },
+              {
+                id: 'p_1b',
+                name: '太平超e保百万医疗险',
+                insurer: '太平人寿',
+                policyNo: 'TP2025000011',
+                premium: 1680,
+                payTerm: '1年交（可续保）',
+                effectiveDate: '2026-06-15',
+                expiryDate: '2027-06-14',
+                payStartDate: '2026-06-15',
+                payEndDate: '2027-06-14',
+                nextPayDate: formatDateISO(addDays(today, 19)),
                 payFreq: '年缴'
               }
             ]
@@ -1138,6 +1307,11 @@
                 insurer: '太平人寿',
                 policyNo: 'TP2024000002',
                 premium: 16800,
+                payTerm: '20年交',
+                effectiveDate: '2024-01-12',
+                expiryDate: '终身',
+                payStartDate: '2024-01-12',
+                payEndDate: '2043-01-12',
                 nextPayDate: formatDateISO(addDays(today, 11)),
                 payFreq: '年缴'
               }
@@ -1158,6 +1332,11 @@
                 insurer: '太平人寿',
                 policyNo: 'TP2025000003',
                 premium: 3260,
+                payTerm: '5年交',
+                effectiveDate: '2025-12-30',
+                expiryDate: '2030-12-29',
+                payStartDate: '2025-12-30',
+                payEndDate: '2029-12-30',
                 nextPayDate: formatDateISO(addDays(today, -2)),
                 payFreq: '年缴'
               }
@@ -1178,6 +1357,11 @@
                 insurer: '太平人寿',
                 policyNo: 'TP2023000004',
                 premium: 8900,
+                payTerm: '3年交',
+                effectiveDate: '2025-01-27',
+                expiryDate: '2035-01-26',
+                payStartDate: '2025-01-27',
+                payEndDate: '2027-01-27',
                 nextPayDate: formatDateISO(addDays(today, 26)),
                 payFreq: '年缴'
               }
@@ -1235,10 +1419,10 @@
               c_4: { oldNames: ['苏婉清'], oldPhones: ['15077316482'], name: '苏小姐', gender: '女', phone: '18888888882' }
             };
             const demoPolicyMap = {
-              p_1: { name: '太平岁悦添富终身寿险', policyNo: 'TP2025000001' },
-              p_2: { name: '太平福禄顺禧重疾险', policyNo: 'TP2024000002' },
-              p_3: { name: '太平超e保百万医疗险', policyNo: 'TP2025000003' },
-              p_4: { name: '太平国玺世享年金险', policyNo: 'TP2023000004' }
+              p_1: { name: '太平岁悦添富终身寿险', policyNo: 'TP2025000001', payTerm: '10年交', effectiveDate: '2025-01-04', expiryDate: '终身', payStartDate: '2025-01-04', payEndDate: '2034-01-04' },
+              p_2: { name: '太平福禄顺禧重疾险', policyNo: 'TP2024000002', payTerm: '20年交', effectiveDate: '2024-01-12', expiryDate: '终身', payStartDate: '2024-01-12', payEndDate: '2043-01-12' },
+              p_3: { name: '太平超e保百万医疗险', policyNo: 'TP2025000003', payTerm: '5年交', effectiveDate: '2025-12-30', expiryDate: '2030-12-29', payStartDate: '2025-12-30', payEndDate: '2029-12-30' },
+              p_4: { name: '太平国玺世享年金险', policyNo: 'TP2023000004', payTerm: '3年交', effectiveDate: '2025-01-27', expiryDate: '2035-01-26', payStartDate: '2025-01-27', payEndDate: '2027-01-27' }
             };
             const demoMemoTitleMap = {
               m_1: { match: '陈明轩', title: '准备陈先生 VIP 生日礼盒与保单年度报告' },
@@ -1272,14 +1456,22 @@
                 migrated = true;
               }
               (c.policies || []).forEach(p => {
-                if (demoPolicyMap[p.id] && (legacyInsurers.includes(p.insurer) || /^TP202[345](091882|110394|032109|071522)$/.test(p.policyNo || ''))) {
+                const dp = demoPolicyMap[p.id];
+                if (dp && (legacyInsurers.includes(p.insurer) || /^TP202[345](091882|110394|032109|071522)$/.test(p.policyNo || ''))) {
                   p.insurer = DEFAULT_INSURER;
-                  p.name = demoPolicyMap[p.id].name;
-                  p.policyNo = demoPolicyMap[p.id].policyNo;
+                  p.name = dp.name;
+                  p.policyNo = dp.policyNo;
                   migrated = true;
                 } else if (!p.insurer) {
                   p.insurer = DEFAULT_INSURER;
                   migrated = true;
+                }
+                if (dp) {
+                  if (!p.payTerm) { p.payTerm = dp.payTerm; migrated = true; }
+                  if (!p.effectiveDate) { p.effectiveDate = dp.effectiveDate; migrated = true; }
+                  if (!p.expiryDate) { p.expiryDate = dp.expiryDate; migrated = true; }
+                  if (!p.payStartDate) { p.payStartDate = dp.payStartDate; migrated = true; }
+                  if (!p.payEndDate) { p.payEndDate = dp.payEndDate; migrated = true; }
                 }
               });
             });
@@ -1467,7 +1659,7 @@
 
     function buildPolicyEvent(p, leadDays) {
       const summary = `【保单缴费】${p.customerName} - ${p.name} (¥${Number(p.premium || 0).toLocaleString()})`;
-      const desc = `客户：${p.customerName}\\n电话：${p.customerPhone}\\n保单号：${p.policyNo || '未填'}\\n保险公司：${p.insurer || '未填'}\\n缴费周期：${p.payFreq}`;
+      const desc = `客户：${p.customerName}\\n电话：${p.customerPhone}\\n保单号：${p.policyNo || '未填'}\\n保险公司：${p.insurer || DEFAULT_INSURER}\\n缴费期：${p.payTerm || '未填'}（${p.payFreq || '年缴'}）\\n保单生效日：${p.effectiveDate || '未填'}\\n保单终止日：${p.expiryDate || '未填'}`;
       const dt = formatICSDate(p.nextPayDate);
       return [
         'BEGIN:VEVENT',
@@ -1626,6 +1818,7 @@
       const list = [];
       state.customers.forEach(c => {
         (c.policies || []).forEach(p => {
+          const isLump = p.payTerm === '趸交' || p.payFreq === '趸缴';
           list.push({
             ...p,
             insurer: p.insurer || DEFAULT_INSURER,
@@ -1634,7 +1827,7 @@
             customerGender: c.gender || '男',
             customerPhone: c.phone,
             customerLevel: c.level,
-            daysLeft: daysUntilDate(p.nextPayDate)
+            daysLeft: isLump ? null : daysUntilDate(p.nextPayDate)
           });
         });
       });
@@ -1789,7 +1982,7 @@
         const levelCls = c.level === 'VIP'
           ? 'bg-amber-100 text-amber-800'
           : (c.level === '重点跟进' ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600');
-        const p = (c.policies || [])[0];
+        const policies = c.policies || [];
         return `
           <div class="card-surface rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-blue-200 transition">
             <div class="space-y-2.5">
@@ -1811,10 +2004,10 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-1 shrink-0">
-                  <button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition" title="编辑">
+                  <button onclick="openCustomerModal('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition" title="编辑客户">
                     <i data-lucide="pencil" class="w-4 h-4"></i>
                   </button>
-                  <button onclick="confirmDeleteCustomer('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="删除">
+                  <button onclick="confirmDeleteCustomer('${c.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="删除客户">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                   </button>
                 </div>
@@ -1822,15 +2015,32 @@
 
               ${c.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 leading-relaxed">${escapeHtml(c.notes)}</p>` : ''}
 
-              ${p ? `
-                <div class="rounded-xl bg-amber-50/70 border border-amber-100 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                  <div class="min-w-0">
-                    <div class="font-semibold text-amber-900 truncate">${escapeHtml(p.name)}</div>
-                    <div class="text-[11px] text-amber-700/80 tabular-nums">缴费日 ${p.nextPayDate || '未设'} · ¥${Number(p.premium||0).toLocaleString()}/${p.payFreq}</div>
-                  </div>
-                  <span class="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-md shrink-0">${escapeHtml(p.insurer || DEFAULT_INSURER)}</span>
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold text-slate-500">名下保单（${policies.length} 张）</span>
+                  <button onclick="openPolicyModal('${c.id}')" class="text-[11px] font-bold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded-md transition flex items-center gap-0.5">
+                    <i data-lucide="plus" class="w-3 h-3"></i>
+                    <span>新增保单</span>
+                  </button>
                 </div>
-              ` : ''}
+                ${policies.length ? policies.map(p => `
+                  <div onclick="openPolicyModal('${c.id}','${p.id}')" class="rounded-xl bg-amber-50/70 hover:bg-amber-50 border border-amber-100 hover:border-amber-300 px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="font-semibold text-amber-900 truncate">${escapeHtml(p.name)}</span>
+                        ${p.payTerm ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(p.payTerm)}</span>` : ''}
+                      </div>
+                      <div class="text-[11px] text-amber-700/80 tabular-nums mt-0.5">
+                        ${p.payTerm === '趸交' || p.payFreq === '趸缴' ? '趸交已缴清' : `缴费日 ${p.nextPayDate || '未设'}`} · ¥${Number(p.premium||0).toLocaleString()}/${p.payFreq || '年缴'}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <span class="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-md">${escapeHtml(p.insurer || DEFAULT_INSURER)}</span>
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-amber-500"></i>
+                    </div>
+                  </div>
+                `).join('') : `<div class="rounded-xl border border-dashed border-slate-200 px-3 py-2 text-[11px] text-slate-400 text-center">暂无保单，点右上角「+ 新增保单」录入</div>`}
+              </div>
             </div>
 
             <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-100">
@@ -1871,6 +2081,10 @@
       });
 
       let list = getAllPolicies();
+      const q = (document.getElementById('policySearch')?.value || '').trim().toLowerCase();
+      if (q) {
+        list = list.filter(p => `${p.customerName} ${p.name} ${p.insurer} ${p.policyNo || ''} ${p.payTerm || ''}`.toLowerCase().includes(q));
+      }
       if (policyFilter === 'urgent') list = list.filter(p => p.daysLeft !== null && p.daysLeft >= 0 && p.daysLeft <= 30);
       if (policyFilter === 'overdue') list = list.filter(p => p.daysLeft !== null && p.daysLeft < 0);
 
@@ -1881,42 +2095,64 @@
       }
 
       container.innerHTML = list.map(p => {
+        const isLumpSum = p.payTerm === '趸交' || p.payFreq === '趸缴';
         const d = p.daysLeft;
-        let badge = '未设日期';
-        let badgeCls = 'bg-slate-100 text-slate-600';
-        if (d !== null) {
+        let badge = isLumpSum ? '趸交' : '未设日期';
+        let badgeCls = isLumpSum ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600';
+        if (d !== null && !isLumpSum) {
           if (d < 0) { badge = `已逾期 ${Math.abs(d)} 天`; badgeCls = 'bg-rose-100 text-rose-700'; }
           else if (d === 0) { badge = '今日到期'; badgeCls = 'bg-rose-100 text-rose-700'; }
           else if (d <= 7) { badge = `${d} 天后缴费`; badgeCls = 'bg-amber-100 text-amber-800'; }
           else { badge = `剩余 ${d} 天`; badgeCls = 'bg-emerald-50 text-emerald-700'; }
         }
+        const effStr = p.effectiveDate || '未填';
+        const expStr = p.expiryDate || '未填';
+        const psStr = p.payStartDate || '未填';
+        const peStr = p.payEndDate || '未填';
         return `
           <div class="card-surface rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-bold text-slate-900">${escapeHtml(getCustomerSalutation(p.customerName, p.customerGender))}</span>
                   <span class="text-xs text-slate-400">·</span>
                   <span class="text-sm font-semibold text-amber-700">${escapeHtml(p.name)}</span>
+                  ${p.payTerm ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/70">${escapeHtml(p.payTerm)}</span>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-1 tabular-nums flex flex-wrap gap-x-3 gap-y-1">
                   <span class="font-semibold text-blue-700">${escapeHtml(p.insurer || DEFAULT_INSURER)}</span>
                   <span>单号：${escapeHtml(p.policyNo || '未填')}</span>
-                  <span>周期：${escapeHtml(p.payFreq)}</span>
+                  <span>周期：${escapeHtml(p.payFreq || '年缴')}</span>
                 </div>
               </div>
-              <div class="text-right shrink-0">
-                <div class="text-base font-bold text-slate-900 tabular-nums">¥${Number(p.premium || 0).toLocaleString()}</div>
-                <span class="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCls} tabular-nums">${badge}</span>
+              <div class="flex items-start gap-1.5 shrink-0">
+                <div class="text-right">
+                  <div class="text-base font-bold text-slate-900 tabular-nums">¥${Number(p.premium || 0).toLocaleString()}</div>
+                  <span class="inline-block mt-0.5 text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeCls} tabular-nums">${badge}</span>
+                </div>
+                <div class="flex flex-col gap-0.5 ml-1">
+                  <button onclick="openPolicyModal('${p.customerId}','${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition" title="编辑保单">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="confirmDeletePolicy('${p.customerId}','${p.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="删除保单">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100 text-xs">
-              <span class="text-slate-500 tabular-nums">下次缴费日：<strong class="text-slate-800">${p.nextPayDate || '未设置'}</strong></span>
-              <div class="flex items-center gap-2">
-                <button onclick="openPolicyScriptModal('${p.customerId}','${p.id}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition">复制话术</button>
-                <button onclick="exportSinglePolicyICS('${p.customerId}','${p.id}')" class="px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold transition">日历弹窗</button>
-                <button onclick="markPolicyPaid('${p.customerId}','${p.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">标记已缴</button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-[11px] text-slate-600 tabular-nums">
+              <div>保单期间：<strong class="text-slate-800">${escapeHtml(effStr)}</strong> 至 <strong class="text-slate-800">${escapeHtml(expStr)}</strong></div>
+              <div>缴费期间：<strong class="text-slate-800">${escapeHtml(psStr)}</strong> 至 <strong class="text-slate-800">${escapeHtml(peStr)}</strong></div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+              <span class="text-slate-500 tabular-nums">下次缴费日：<strong class="text-slate-800">${isLumpSum ? '趸交无需续缴' : (p.nextPayDate || '未设置')}</strong></span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="openPolicyModal('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">修改</button>
+                <button onclick="openPolicyScriptModal('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition">复制话术</button>
+                <button onclick="exportSinglePolicyICS('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold transition">日历弹窗</button>
+                ${isLumpSum ? '' : `<button onclick="markPolicyPaid('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">标记已缴</button>`}
               </div>
             </div>
           </div>
@@ -1928,17 +2164,29 @@
       const c = state.customers.find(x => x.id === customerId);
       if (!c) return;
       const p = (c.policies || []).find(x => x.id === policyId);
-      if (!p || !p.nextPayDate) return;
+      if (!p) return;
+      if (p.payTerm === '趸交' || p.payFreq === '趸缴') {
+        showToast('该保单为趸交，已缴清无需续期');
+        return;
+      }
+      if (!p.nextPayDate) {
+        showToast('请先编辑保单设置下次缴费日期');
+        return;
+      }
 
       const d = new Date(p.nextPayDate + 'T00:00:00');
       if (p.payFreq === '年缴') d.setFullYear(d.getFullYear() + 1);
       else if (p.payFreq === '季缴') d.setMonth(d.getMonth() + 3);
       else if (p.payFreq === '月缴') d.setMonth(d.getMonth() + 1);
-      else {
-        showToast('该保单为趸缴，已标记完成');
+      const nextStr = formatDateISO(d);
+      if (p.payEndDate && nextStr > p.payEndDate) {
+        p.nextPayDate = '';
+        persistState();
+        renderAll();
+        showToast(`本期已缴清！该保单已达缴费终止日期（${p.payEndDate}）`);
         return;
       }
-      p.nextPayDate = formatDateISO(d);
+      p.nextPayDate = nextStr;
       persistState();
       renderAll();
       showToast(`已标记缴费成功，下期缴费日顺延至 ${p.nextPayDate}`);
@@ -2538,30 +2786,220 @@
     }
 
     // =========================================================
-    // 7. CUSTOMER CRUD MODAL
+    // 7. CUSTOMER & MULTI-POLICY CRUD MODALS
     // =========================================================
+    function toggleExpiryLifetime(prefix) {
+      const cb = document.getElementById(prefix + 'ExpiryLifetime');
+      const inp = document.getElementById(prefix + 'ExpiryDate');
+      if (!cb || !inp) return;
+      inp.disabled = cb.checked;
+      if (cb.checked) inp.value = '';
+    }
+
+    function syncPolicyDates(prefix) {
+      const eff = document.getElementById(prefix + 'EffectiveDate')?.value;
+      const ps = document.getElementById(prefix + 'PayStartDate');
+      if (eff && ps && !ps.value) {
+        ps.value = eff;
+      }
+      autoCalcPayEnd(prefix);
+    }
+
+    function pickPayTerm(prefix, term) {
+      const inp = document.getElementById(prefix + 'PayTerm');
+      if (inp) inp.value = term;
+      onPayTermInput(prefix);
+    }
+
+    function onPayTermInput(prefix) {
+      const term = (document.getElementById(prefix + 'PayTerm')?.value || '').trim();
+      const freqEl = document.getElementById(prefix + 'PayFreq');
+      if (/趸/.test(term)) {
+        if (freqEl) freqEl.value = '趸缴';
+      } else if (freqEl && freqEl.value === '趸缴' && /\d+\s*年/.test(term)) {
+        freqEl.value = '年缴';
+      }
+      autoCalcPayEnd(prefix);
+    }
+
+    function autoCalcPayEnd(prefix) {
+      const ps = document.getElementById(prefix + 'PayStartDate')?.value;
+      const pe = document.getElementById(prefix + 'PayEndDate');
+      const term = (document.getElementById(prefix + 'PayTerm')?.value || '').trim();
+      if (!ps || !pe) return;
+      if (/趸/.test(term)) {
+        pe.value = ps;
+        return;
+      }
+      const m = term.match(/(\d+)\s*年/);
+      if (m) {
+        const yrs = Math.max(1, parseInt(m[1], 10));
+        const d = new Date(ps + 'T00:00:00');
+        if (!isNaN(d.getTime())) {
+          d.setFullYear(d.getFullYear() + yrs - 1);
+          pe.value = formatDateISO(d);
+        }
+      }
+    }
+
+    function openPolicyModal(customerId = null, policyId = null) {
+      if (!state.customers.length) {
+        showToast('请先新增至少一位客户，再添加保单');
+        openCustomerModal();
+        return;
+      }
+      document.getElementById('policyForm').reset();
+      document.getElementById('editPolicyId').value = policyId || '';
+      document.getElementById('editPolicyOrigCustomerId').value = customerId || '';
+      document.getElementById('pExpiryLifetime').checked = false;
+      document.getElementById('pExpiryDate').disabled = false;
+
+      const sel = document.getElementById('pCustomerId');
+      sel.innerHTML = state.customers.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.phone || '无号码')})</option>`
+      ).join('');
+      if (customerId && state.customers.some(x => x.id === customerId)) {
+        sel.value = customerId;
+      }
+
+      if (customerId && policyId) {
+        const c = state.customers.find(x => x.id === customerId);
+        const p = c && (c.policies || []).find(x => x.id === policyId);
+        if (!p) return;
+        document.getElementById('policyModalTitle').textContent = '修改保单信息';
+        document.getElementById('pName').value = p.name || '';
+        document.getElementById('pInsurer').value = p.insurer || DEFAULT_INSURER;
+        document.getElementById('pPolicyNo').value = p.policyNo || '';
+        document.getElementById('pPremium').value = p.premium || '';
+        document.getElementById('pPayTerm').value = p.payTerm || '';
+        document.getElementById('pPayFreq').value = p.payFreq || '年缴';
+        document.getElementById('pEffectiveDate').value = p.effectiveDate || '';
+        if (p.expiryDate === '终身') {
+          document.getElementById('pExpiryLifetime').checked = true;
+          document.getElementById('pExpiryDate').disabled = true;
+          document.getElementById('pExpiryDate').value = '';
+        } else {
+          document.getElementById('pExpiryDate').value = p.expiryDate || '';
+        }
+        document.getElementById('pPayStartDate').value = p.payStartDate || '';
+        document.getElementById('pPayEndDate').value = p.payEndDate || '';
+        document.getElementById('pNextPayDate').value = p.nextPayDate || '';
+      } else {
+        const targetC = state.customers.find(x => x.id === sel.value);
+        document.getElementById('policyModalTitle').textContent = targetC ? `为「${targetC.name}」新增保单` : '新增保单';
+        document.getElementById('pInsurer').value = DEFAULT_INSURER;
+        document.getElementById('pPayFreq').value = '年缴';
+      }
+
+      document.getElementById('policyModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closePolicyModal() {
+      document.getElementById('policyModal').classList.add('hidden');
+    }
+
+    function savePolicyForm(e) {
+      e.preventDefault();
+      const policyId = document.getElementById('editPolicyId').value;
+      const origCustomerId = document.getElementById('editPolicyOrigCustomerId').value;
+      const targetCustomerId = document.getElementById('pCustomerId').value;
+      const targetC = state.customers.find(x => x.id === targetCustomerId);
+      if (!targetC) return;
+      if (!Array.isArray(targetC.policies)) targetC.policies = [];
+
+      const isLifetime = document.getElementById('pExpiryLifetime').checked;
+      const policyObj = {
+        id: policyId || ('p_' + Date.now()),
+        name: document.getElementById('pName').value.trim(),
+        insurer: document.getElementById('pInsurer').value.trim() || DEFAULT_INSURER,
+        policyNo: document.getElementById('pPolicyNo').value.trim(),
+        premium: Number(document.getElementById('pPremium').value) || 0,
+        payTerm: document.getElementById('pPayTerm').value.trim(),
+        payFreq: document.getElementById('pPayFreq').value,
+        effectiveDate: document.getElementById('pEffectiveDate').value,
+        expiryDate: isLifetime ? '终身' : document.getElementById('pExpiryDate').value,
+        payStartDate: document.getElementById('pPayStartDate').value,
+        payEndDate: document.getElementById('pPayEndDate').value,
+        nextPayDate: document.getElementById('pNextPayDate').value
+      };
+
+      if (policyId && origCustomerId) {
+        if (origCustomerId === targetCustomerId) {
+          const idx = targetC.policies.findIndex(x => x.id === policyId);
+          if (idx >= 0) targetC.policies[idx] = policyObj;
+          else targetC.policies.push(policyObj);
+        } else {
+          const oldC = state.customers.find(x => x.id === origCustomerId);
+          if (oldC && Array.isArray(oldC.policies)) {
+            oldC.policies = oldC.policies.filter(x => x.id !== policyId);
+          }
+          targetC.policies.push(policyObj);
+        }
+      } else {
+        targetC.policies.push(policyObj);
+      }
+
+      persistState();
+      closePolicyModal();
+      renderAll();
+      showToast(policyId ? '保单信息已更新' : `已为「${targetC.name}」新增保单！`);
+    }
+
+    function confirmDeletePolicy(customerId, policyId) {
+      const c = state.customers.find(x => x.id === customerId);
+      const p = c && (c.policies || []).find(x => x.id === policyId);
+      if (!c || !p) return;
+      openConfirmModal('删除该张保单？', `将删除「${c.name}」名下的「${p.name}」，不会删除客户档案。`, () => {
+        c.policies = (c.policies || []).filter(x => x.id !== policyId);
+        persistState();
+        renderAll();
+        showToast('已删除该张保单');
+      });
+    }
+
     function openCustomerModal(customerId = null, prefillData = null) {
       document.getElementById('customerForm').reset();
       document.getElementById('editCustomerId').value = customerId || '';
+      document.getElementById('fExpiryLifetime').checked = false;
+      document.getElementById('fExpiryDate').disabled = false;
+      document.getElementById('customerPolicySectionTitle').textContent = '关联保单信息（选填）';
+      document.getElementById('customerMultiPolicyHint').textContent = '支持保存后继续加保单';
 
       if (customerId) {
         const c = state.customers.find(x => x.id === customerId);
         if (!c) return;
-        document.getElementById('customerModalTitle').textContent = '编辑客户与保单';
+        document.getElementById('customerModalTitle').textContent = '编辑客户信息';
         document.getElementById('fName').value = c.name || '';
         document.getElementById('fGender').value = c.gender === '女' ? '女' : '男';
         document.getElementById('fLevel').value = c.level || 'VIP';
         document.getElementById('fPhone').value = c.phone || '';
         document.getElementById('fBirthday').value = c.birthday || '';
         document.getElementById('fNotes').value = c.notes || '';
-        const p = (c.policies || [])[0];
+        const list = c.policies || [];
+        if (list.length > 1) {
+          document.getElementById('customerPolicySectionTitle').textContent = `首张保单（共 ${list.length} 张，其余已保留）`;
+          document.getElementById('customerMultiPolicyHint').textContent = '可在客户卡片逐张编辑或新增';
+        }
+        const p = list[0];
         if (p) {
           document.getElementById('fPolicyName').value = p.name || '';
           document.getElementById('fInsurer').value = p.insurer || DEFAULT_INSURER;
           document.getElementById('fPolicyNo').value = p.policyNo || '';
           document.getElementById('fPremium').value = p.premium || '';
-          document.getElementById('fNextPayDate').value = p.nextPayDate || '';
+          document.getElementById('fPayTerm').value = p.payTerm || '';
           document.getElementById('fPayFreq').value = p.payFreq || '年缴';
+          document.getElementById('fEffectiveDate').value = p.effectiveDate || '';
+          if (p.expiryDate === '终身') {
+            document.getElementById('fExpiryLifetime').checked = true;
+            document.getElementById('fExpiryDate').disabled = true;
+            document.getElementById('fExpiryDate').value = '';
+          } else {
+            document.getElementById('fExpiryDate').value = p.expiryDate || '';
+          }
+          document.getElementById('fPayStartDate').value = p.payStartDate || '';
+          document.getElementById('fPayEndDate').value = p.payEndDate || '';
+          document.getElementById('fNextPayDate').value = p.nextPayDate || '';
         } else {
           document.getElementById('fInsurer').value = DEFAULT_INSURER;
         }
@@ -2577,6 +3015,7 @@
         document.getElementById('fInsurer').value = prefillData.insurer || DEFAULT_INSURER;
         document.getElementById('fPolicyNo').value = prefillData.policyNo || '';
         document.getElementById('fPremium').value = prefillData.premium || '';
+        document.getElementById('fPayTerm').value = prefillData.payTerm || '';
         document.getElementById('fNextPayDate').value = prefillData.nextPayDate || '';
         document.getElementById('fPayFreq').value = prefillData.payFreq || '年缴';
       } else {
@@ -2586,6 +3025,7 @@
       }
 
       document.getElementById('customerModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
     }
 
     function closeCustomerModal() {
@@ -2596,17 +3036,33 @@
       e.preventDefault();
       const id = document.getElementById('editCustomerId').value;
       const policyName = document.getElementById('fPolicyName').value.trim();
-      const policies = [];
+      const isLifetime = document.getElementById('fExpiryLifetime').checked;
+      const existingCustomer = id ? state.customers.find(x => x.id === id) : null;
+      const existingPolicies = existingCustomer && Array.isArray(existingCustomer.policies) ? [...existingCustomer.policies] : [];
+
+      let updatedPolicies = existingPolicies;
       if (policyName) {
-        policies.push({
-          id: 'p_' + Date.now(),
+        const firstPolicy = {
+          id: (existingPolicies[0] && existingPolicies[0].id) || ('p_' + Date.now()),
           name: policyName,
           insurer: document.getElementById('fInsurer').value.trim() || DEFAULT_INSURER,
           policyNo: document.getElementById('fPolicyNo').value.trim(),
           premium: Number(document.getElementById('fPremium').value) || 0,
-          nextPayDate: document.getElementById('fNextPayDate').value,
-          payFreq: document.getElementById('fPayFreq').value
-        });
+          payTerm: document.getElementById('fPayTerm').value.trim(),
+          payFreq: document.getElementById('fPayFreq').value,
+          effectiveDate: document.getElementById('fEffectiveDate').value,
+          expiryDate: isLifetime ? '终身' : document.getElementById('fExpiryDate').value,
+          payStartDate: document.getElementById('fPayStartDate').value,
+          payEndDate: document.getElementById('fPayEndDate').value,
+          nextPayDate: document.getElementById('fNextPayDate').value
+        };
+        if (existingPolicies.length > 0) {
+          updatedPolicies[0] = firstPolicy;
+        } else {
+          updatedPolicies = [firstPolicy];
+        }
+      } else if (!id) {
+        updatedPolicies = [];
       }
 
       const payload = {
@@ -2617,15 +3073,12 @@
         phone: document.getElementById('fPhone').value.trim(),
         birthday: document.getElementById('fBirthday').value,
         notes: document.getElementById('fNotes').value.trim(),
-        policies
+        policies: updatedPolicies
       };
 
       if (id) {
         const idx = state.customers.findIndex(x => x.id === id);
         if (idx >= 0) {
-          if (policies.length && state.customers[idx].policies && state.customers[idx].policies[0]) {
-            policies[0].id = state.customers[idx].policies[0].id;
-          }
           state.customers[idx] = payload;
         }
       } else {
@@ -3082,12 +3535,12 @@
 
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js?v=5').then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=6').then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!sessionStorage.getItem('smart_crm_sw_reloaded_v5')) {
-            sessionStorage.setItem('smart_crm_sw_reloaded_v5', '1');
+          if (!sessionStorage.getItem('smart_crm_sw_reloaded_v6')) {
+            sessionStorage.setItem('smart_crm_sw_reloaded_v6', '1');
             window.location.reload();
           }
         });
