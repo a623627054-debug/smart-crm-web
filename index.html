@@ -394,6 +394,7 @@
             <button onclick="setPolicyFilter('all')" data-filter="all" class="policy-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">全部保单</button>
             <button onclick="setPolicyFilter('urgent')" data-filter="urgent" class="policy-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">30天内到期</button>
             <button onclick="setPolicyFilter('overdue')" data-filter="overdue" class="policy-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">已逾期</button>
+            <button onclick="setPolicyFilter('paidup')" data-filter="paidup" class="policy-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap">已交完</button>
           </div>
 
           <div id="policyList" class="space-y-3"></div>
@@ -1708,7 +1709,7 @@
     function exportAllICS() {
       const lead = (state.alertPrefs && state.alertPrefs.leadDays) || 3;
       const events = [];
-      getAllPolicies().forEach(p => { if (p.nextPayDate) events.push(buildPolicyEvent(p, lead)); });
+      getAllPolicies().forEach(p => { if (!p.isPaidUp && p.nextPayDate) events.push(buildPolicyEvent(p, lead)); });
       state.customers.forEach(c => { const ev = buildBirthdayEvent(c, lead); if (ev) events.push(ev); });
       state.memos.filter(m => !m.done && m.remindAt).forEach(m => { const ev = buildMemoEvent(m); if (ev) events.push(ev); });
       downloadICS('智汇客_全部离线提醒.ics', events);
@@ -1716,7 +1717,10 @@
 
     function exportSinglePolicyICS(customerId, policyId) {
       const p = getAllPolicies().find(x => x.customerId === customerId && x.id === policyId);
-      if (!p) return;
+      if (!p || p.isPaidUp || !p.nextPayDate) {
+        showToast('该保单已交完或未设置下次缴费日');
+        return;
+      }
       const lead = (state.alertPrefs && state.alertPrefs.leadDays) || 3;
       downloadICS(`保单提醒_${p.customerName}.ics`, [buildPolicyEvent(p, lead)]);
     }
@@ -1814,11 +1818,23 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function isPolicyPaidUp(p) {
+      if (!p) return false;
+      if (p.paidOff) return true;
+      if (p.payTerm === '趸交' || p.payFreq === '趸缴') return true;
+      if (p.payEndDate) {
+        const endDays = daysUntilDate(p.payEndDate);
+        if (endDays !== null && endDays < 0) return true;
+        if (p.nextPayDate && p.nextPayDate > p.payEndDate) return true;
+      }
+      return false;
+    }
+
     function getAllPolicies() {
       const list = [];
       state.customers.forEach(c => {
         (c.policies || []).forEach(p => {
-          const isLump = p.payTerm === '趸交' || p.payFreq === '趸缴';
+          const paidUp = isPolicyPaidUp(p);
           list.push({
             ...p,
             insurer: p.insurer || DEFAULT_INSURER,
@@ -1827,7 +1843,8 @@
             customerGender: c.gender || '男',
             customerPhone: c.phone,
             customerLevel: c.level,
-            daysLeft: isLump ? null : daysUntilDate(p.nextPayDate)
+            isPaidUp: paidUp,
+            daysLeft: paidUp ? null : daysUntilDate(p.nextPayDate)
           });
         });
       });
@@ -2023,23 +2040,27 @@
                     <span>新增保单</span>
                   </button>
                 </div>
-                ${policies.length ? policies.map(p => `
-                  <div onclick="openPolicyModal('${c.id}','${p.id}')" class="rounded-xl bg-amber-50/70 hover:bg-amber-50 border border-amber-100 hover:border-amber-300 px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition">
+                ${policies.length ? policies.map(p => {
+                  const paidUp = isPolicyPaidUp(p);
+                  return `
+                  <div onclick="openPolicyModal('${c.id}','${p.id}')" class="rounded-xl ${paidUp ? 'bg-emerald-50/50 border-emerald-100 hover:border-emerald-300' : 'bg-amber-50/70 hover:bg-amber-50 border-amber-100 hover:border-amber-300'} border px-3 py-2 flex items-center justify-between gap-2 text-xs cursor-pointer transition">
                     <div class="min-w-0">
                       <div class="flex items-center gap-1.5 flex-wrap">
-                        <span class="font-semibold text-amber-900 truncate">${escapeHtml(p.name)}</span>
-                        ${p.payTerm ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">${escapeHtml(p.payTerm)}</span>` : ''}
+                        <span class="font-semibold ${paidUp ? 'text-emerald-900' : 'text-amber-900'} truncate">${escapeHtml(p.name)}</span>
+                        ${p.payTerm ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${paidUp ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${escapeHtml(p.payTerm)}</span>` : ''}
+                        ${paidUp ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">已交完</span>' : ''}
                       </div>
-                      <div class="text-[11px] text-amber-700/80 tabular-nums mt-0.5">
-                        ${p.payTerm === '趸交' || p.payFreq === '趸缴' ? '趸交已缴清' : `缴费日 ${p.nextPayDate || '未设'}`} · ¥${Number(p.premium||0).toLocaleString()}/${p.payFreq || '年缴'}
+                      <div class="text-[11px] ${paidUp ? 'text-emerald-700/80' : 'text-amber-700/80'} tabular-nums mt-0.5">
+                        ${paidUp ? '缴费期满 · 已交完' : `缴费日 ${p.nextPayDate || '未设'}`} · ¥${Number(p.premium||0).toLocaleString()}/${p.payFreq || '年缴'}
                       </div>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <span class="text-[10px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-md">${escapeHtml(p.insurer || DEFAULT_INSURER)}</span>
-                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-amber-500"></i>
+                      <span class="text-[10px] font-bold ${paidUp ? 'text-emerald-700' : 'text-amber-700'} bg-white px-2 py-0.5 rounded-md">${escapeHtml(p.insurer || DEFAULT_INSURER)}</span>
+                      <i data-lucide="chevron-right" class="w-3.5 h-3.5 ${paidUp ? 'text-emerald-500' : 'text-amber-500'}"></i>
                     </div>
                   </div>
-                `).join('') : `<div class="rounded-xl border border-dashed border-slate-200 px-3 py-2 text-[11px] text-slate-400 text-center">暂无保单，点右上角「+ 新增保单」录入</div>`}
+                `;
+                }).join('') : `<div class="rounded-xl border border-dashed border-slate-200 px-3 py-2 text-[11px] text-slate-400 text-center">暂无保单，点右上角「+ 新增保单」录入</div>`}
               </div>
             </div>
 
@@ -2085,8 +2106,9 @@
       if (q) {
         list = list.filter(p => `${p.customerName} ${p.name} ${p.insurer} ${p.policyNo || ''} ${p.payTerm || ''}`.toLowerCase().includes(q));
       }
-      if (policyFilter === 'urgent') list = list.filter(p => p.daysLeft !== null && p.daysLeft >= 0 && p.daysLeft <= 30);
-      if (policyFilter === 'overdue') list = list.filter(p => p.daysLeft !== null && p.daysLeft < 0);
+      if (policyFilter === 'urgent') list = list.filter(p => !p.isPaidUp && p.daysLeft !== null && p.daysLeft >= 0 && p.daysLeft <= 30);
+      if (policyFilter === 'overdue') list = list.filter(p => !p.isPaidUp && p.daysLeft !== null && p.daysLeft < 0);
+      if (policyFilter === 'paidup') list = list.filter(p => p.isPaidUp);
 
       const container = document.getElementById('policyList');
       if (!list.length) {
@@ -2095,11 +2117,11 @@
       }
 
       container.innerHTML = list.map(p => {
-        const isLumpSum = p.payTerm === '趸交' || p.payFreq === '趸缴';
+        const paidUp = p.isPaidUp;
         const d = p.daysLeft;
-        let badge = isLumpSum ? '趸交' : '未设日期';
-        let badgeCls = isLumpSum ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600';
-        if (d !== null && !isLumpSum) {
+        let badge = paidUp ? '已交完' : '未设日期';
+        let badgeCls = paidUp ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600';
+        if (!paidUp && d !== null) {
           if (d < 0) { badge = `已逾期 ${Math.abs(d)} 天`; badgeCls = 'bg-rose-100 text-rose-700'; }
           else if (d === 0) { badge = '今日到期'; badgeCls = 'bg-rose-100 text-rose-700'; }
           else if (d <= 7) { badge = `${d} 天后缴费`; badgeCls = 'bg-amber-100 text-amber-800'; }
@@ -2110,13 +2132,13 @@
         const psStr = p.payStartDate || '未填';
         const peStr = p.payEndDate || '未填';
         return `
-          <div class="card-surface rounded-2xl p-4 space-y-3">
+          <div class="card-surface rounded-2xl p-4 space-y-3 ${paidUp ? 'bg-emerald-50/15 border-emerald-200/70' : ''}">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-bold text-slate-900">${escapeHtml(getCustomerSalutation(p.customerName, p.customerGender))}</span>
                   <span class="text-xs text-slate-400">·</span>
-                  <span class="text-sm font-semibold text-amber-700">${escapeHtml(p.name)}</span>
+                  <span class="text-sm font-semibold ${paidUp ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(p.name)}</span>
                   ${p.payTerm ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200/70">${escapeHtml(p.payTerm)}</span>` : ''}
                 </div>
                 <div class="text-xs text-slate-500 mt-1 tabular-nums flex flex-wrap gap-x-3 gap-y-1">
@@ -2147,12 +2169,17 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-              <span class="text-slate-500 tabular-nums">下次缴费日：<strong class="text-slate-800">${isLumpSum ? '趸交无需续缴' : (p.nextPayDate || '未设置')}</strong></span>
+              ${paidUp
+                ? `<span class="text-emerald-700 font-semibold flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i><span>缴费期满 · 已交完</span></span>`
+                : `<span class="text-slate-500 tabular-nums">下次缴费日：<strong class="text-slate-800">${p.nextPayDate || '未设置'}</strong></span>`
+              }
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button onclick="openPolicyModal('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition">修改</button>
-                <button onclick="openPolicyScriptModal('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition">复制话术</button>
-                <button onclick="exportSinglePolicyICS('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold transition">日历弹窗</button>
-                ${isLumpSum ? '' : `<button onclick="markPolicyPaid('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">标记已缴</button>`}
+                ${paidUp ? '' : `
+                  <button onclick="openPolicyScriptModal('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold transition">复制话术</button>
+                  <button onclick="exportSinglePolicyICS('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold transition">日历弹窗</button>
+                  <button onclick="markPolicyPaid('${p.customerId}','${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">标记已缴</button>
+                `}
               </div>
             </div>
           </div>
@@ -2165,8 +2192,8 @@
       if (!c) return;
       const p = (c.policies || []).find(x => x.id === policyId);
       if (!p) return;
-      if (p.payTerm === '趸交' || p.payFreq === '趸缴') {
-        showToast('该保单为趸交，已缴清无需续期');
+      if (isPolicyPaidUp(p)) {
+        showToast('该保单已交完，无需继续缴费');
         return;
       }
       if (!p.nextPayDate) {
@@ -2180,12 +2207,14 @@
       else if (p.payFreq === '月缴') d.setMonth(d.getMonth() + 1);
       const nextStr = formatDateISO(d);
       if (p.payEndDate && nextStr > p.payEndDate) {
+        p.paidOff = true;
         p.nextPayDate = '';
         persistState();
         renderAll();
-        showToast(`本期已缴清！该保单已达缴费终止日期（${p.payEndDate}）`);
+        showToast(`恭喜！该保单已到达缴费终止日（${p.payEndDate}），已标记为「已交完」`);
         return;
       }
+      p.paidOff = false;
       p.nextPayDate = nextStr;
       persistState();
       renderAll();
@@ -2921,8 +2950,13 @@
         expiryDate: isLifetime ? '终身' : document.getElementById('pExpiryDate').value,
         payStartDate: document.getElementById('pPayStartDate').value,
         payEndDate: document.getElementById('pPayEndDate').value,
-        nextPayDate: document.getElementById('pNextPayDate').value
+        nextPayDate: document.getElementById('pNextPayDate').value,
+        paidOff: false
       };
+      if (isPolicyPaidUp(policyObj)) {
+        policyObj.paidOff = true;
+        policyObj.nextPayDate = '';
+      }
 
       if (policyId && origCustomerId) {
         if (origCustomerId === targetCustomerId) {
@@ -3054,8 +3088,13 @@
           expiryDate: isLifetime ? '终身' : document.getElementById('fExpiryDate').value,
           payStartDate: document.getElementById('fPayStartDate').value,
           payEndDate: document.getElementById('fPayEndDate').value,
-          nextPayDate: document.getElementById('fNextPayDate').value
+          nextPayDate: document.getElementById('fNextPayDate').value,
+          paidOff: false
         };
+        if (isPolicyPaidUp(firstPolicy)) {
+          firstPolicy.paidOff = true;
+          firstPolicy.nextPayDate = '';
+        }
         if (existingPolicies.length > 0) {
           updatedPolicies[0] = firstPolicy;
         } else {
@@ -3447,7 +3486,7 @@
 
         // 1. Policy payment native alarms
         getAllPolicies().forEach(p => {
-          if (!p.nextPayDate) return;
+          if (p.isPaidUp || !p.nextPayDate) return;
           const dueBase = new Date(p.nextPayDate + 'T09:00:00');
           const offsets = leadDays >= 7 ? [7, 1, 0] : [leadDays, 0];
           offsets.forEach(off => {
@@ -3535,12 +3574,12 @@
 
     window.addEventListener('load', () => {
       if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-        navigator.serviceWorker.register('./sw.js?v=6').then((reg) => {
+        navigator.serviceWorker.register('./sw.js?v=7').then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (!sessionStorage.getItem('smart_crm_sw_reloaded_v6')) {
-            sessionStorage.setItem('smart_crm_sw_reloaded_v6', '1');
+          if (!sessionStorage.getItem('smart_crm_sw_reloaded_v7')) {
+            sessionStorage.setItem('smart_crm_sw_reloaded_v7', '1');
             window.location.reload();
           }
         });
